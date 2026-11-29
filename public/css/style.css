@@ -1,0 +1,54 @@
+/* Simple student-friendly stylesheet on top of Bootstrap 5 */
+body {
+    background-color: #f4f6f9;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.main-navbar {
+    background-color: #213547;
+}
+
+.main-content {
+    flex: 1;
+}
+
+.summary-card {
+    border: 1px solid #dee2e6;
+    background-color: #ffffff;
+}
+
+.summary-card .summary-label {
+    font-size: 0.85rem;
+    color: #6c757d;
+}
+
+.summary-card .summary-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #212529;
+}
+
+.table th {
+    font-weight: 600;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.detail-label {
+    font-weight: 600;
+    color: #495057;
+    width: 210px;
+}
+
+.footer-bar {
+    background-color: #ffffff;
+    border-top: 1px solid #dee2e6;
+    font-size: 0.875rem;
+    color: #6c757d;
+}
