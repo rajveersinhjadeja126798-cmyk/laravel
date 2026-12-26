@@ -2,51 +2,51 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StockTransferRequest;
+use App\Models\StockTransfer;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TransferController extends Controller
 {
     /**
-     * Predefined warehouse, branch, and store locations.
-     *
-     * @return array<int, string>
+     * Display the stock transfers list page with optional filters.
      */
-    private function getLocations(): array
+    public function index(Request $request): View
     {
-        return [
-            'Main Warehouse',
-            'East Warehouse',
-            'North Branch',
-            'South Branch',
-            'City Center Store',
-            'West Store',
-            'Airport Outlet',
-        ];
-    }
+        $filters = $request->only(['transfer_date', 'status', 'search']);
 
-    /**
-     * Allowed transfer status values.
-     *
-     * @return array<int, string>
-     */
-    private function getStatuses(): array
-    {
-        return [
-            'Pending',
-            'In Transit',
-            'Completed',
-            'Cancelled',
-        ];
-    }
+        $summary = StockTransfer::query()
+            ->selectRaw(
+                'COUNT(*) as total, '
+                ."SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) as pending_count, "
+                ."SUM(CASE WHEN status = 'In Transit' THEN 1 ELSE 0 END) as in_transit_count, "
+                ."SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END) as completed_count"
+            )
+            ->first();
 
-    /**
-     * Display the stock transfers list page.
-     */
-    public function index(): View
-    {
+        $transfers = StockTransfer::query()
+            ->filter($filters)
+            ->orderByDesc('transfer_date')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
         return view('transfers.index', [
-            'locations' => $this->getLocations(),
-            'statuses' => $this->getStatuses(),
+            'transfers' => $transfers,
+            'statuses' => StockTransfer::STATUSES,
+            'filters' => [
+                'transfer_date' => $filters['transfer_date'] ?? '',
+                'status' => $filters['status'] ?? '',
+                'search' => $filters['search'] ?? '',
+            ],
+            'counts' => [
+                'total' => (int) ($summary->total ?? 0),
+                'pending' => (int) ($summary->pending_count ?? 0),
+                'in_transit' => (int) ($summary->in_transit_count ?? 0),
+                'completed' => (int) ($summary->completed_count ?? 0),
+            ],
         ]);
     }
 
@@ -56,30 +56,67 @@ class TransferController extends Controller
     public function create(): View
     {
         return view('transfers.create', [
-            'locations' => $this->getLocations(),
-            'statuses' => $this->getStatuses(),
+            'locations' => StockTransfer::LOCATIONS,
+            'statuses' => StockTransfer::STATUSES,
         ]);
+    }
+
+    /**
+     * Store a newly created stock transfer in the database.
+     */
+    public function store(StockTransferRequest $request): RedirectResponse
+    {
+        $transfer = StockTransfer::query()->create($request->validated());
+
+        return redirect()
+            ->route('transfers.index')
+            ->with('success', "Stock transfer #{$transfer->id} created successfully.");
     }
 
     /**
      * Display a single stock transfer record.
      */
-    public function show(int $id): View
+    public function show(StockTransfer $transfer): View
     {
         return view('transfers.show', [
-            'transferId' => $id,
+            'transfer' => $transfer,
         ]);
     }
 
     /**
      * Show the form for editing an existing stock transfer.
      */
-    public function edit(int $id): View
+    public function edit(StockTransfer $transfer): View
     {
         return view('transfers.edit', [
-            'transferId' => $id,
-            'locations' => $this->getLocations(),
-            'statuses' => $this->getStatuses(),
+            'transfer' => $transfer,
+            'locations' => StockTransfer::LOCATIONS,
+            'statuses' => StockTransfer::STATUSES,
         ]);
+    }
+
+    /**
+     * Update an existing stock transfer in the database.
+     */
+    public function update(StockTransferRequest $request, StockTransfer $transfer): RedirectResponse
+    {
+        $transfer->update($request->validated());
+
+        return redirect()
+            ->route('transfers.index')
+            ->with('success', "Stock transfer #{$transfer->id} updated successfully.");
+    }
+
+    /**
+     * Remove a stock transfer from the database.
+     */
+    public function destroy(StockTransfer $transfer): RedirectResponse
+    {
+        $transferId = $transfer->id;
+        $transfer->delete();
+
+        return redirect()
+            ->route('transfers.index')
+            ->with('success', "Stock transfer #{$transferId} was deleted.");
     }
 }

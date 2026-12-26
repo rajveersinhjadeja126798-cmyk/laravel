@@ -17,9 +17,13 @@
                 Enter Stock Transfer Details
             </div>
             <div class="card-body">
-                <div id="formSummaryError" class="alert alert-danger d-none" role="alert"></div>
+                @if ($errors->any())
+                    <div class="alert alert-danger" role="alert">
+                        Please fix the highlighted fields below before saving.
+                    </div>
+                @endif
 
-                <form id="transferForm" data-mode="create" method="POST" action="{{ route('transfers.index') }}" novalidate>
+                <form id="transferForm" method="POST" action="{{ route('transfers.store') }}">
                     @csrf
 
                     @include('transfers._form')

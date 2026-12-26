@@ -3,16 +3,17 @@
 @section('title', 'All Stock Transfers - Stock Transfer Management System')
 
 @section('content')
-<div id="transfersIndexPage">
+@php
+    $hasActiveFilter = $filters['transfer_date'] !== '' || $filters['status'] !== '' || $filters['search'] !== '';
+@endphp
+
+<div>
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
             <h1 class="h3 mb-1">Stock Transfer Records</h1>
             <p class="text-muted mb-0">Track inventory moved between warehouses, branches, and stores.</p>
         </div>
-        <div class="d-flex gap-2">
-            <button type="button" id="resetSampleDataBtn" class="btn btn-outline-secondary">
-                Reset Sample Data
-            </button>
+        <div>
             <a href="{{ route('transfers.create') }}" class="btn btn-primary">
                 + Add New Transfer
             </a>
@@ -25,7 +26,7 @@
             <div class="card summary-card">
                 <div class="card-body py-3">
                     <div class="summary-label">Total Transfers</div>
-                    <div class="summary-value" id="totalCount">0</div>
+                    <div class="summary-value">{{ $counts['total'] }}</div>
                 </div>
             </div>
         </div>
@@ -33,7 +34,7 @@
             <div class="card summary-card">
                 <div class="card-body py-3">
                     <div class="summary-label">Pending</div>
-                    <div class="summary-value text-warning" id="pendingCount">0</div>
+                    <div class="summary-value text-warning">{{ $counts['pending'] }}</div>
                 </div>
             </div>
         </div>
@@ -41,7 +42,7 @@
             <div class="card summary-card">
                 <div class="card-body py-3">
                     <div class="summary-label">In Transit</div>
-                    <div class="summary-value text-info" id="inTransitCount">0</div>
+                    <div class="summary-value text-info">{{ $counts['in_transit'] }}</div>
                 </div>
             </div>
         </div>
@@ -49,7 +50,7 @@
             <div class="card summary-card">
                 <div class="card-body py-3">
                     <div class="summary-label">Completed</div>
-                    <div class="summary-value text-success" id="completedCount">0</div>
+                    <div class="summary-value text-success">{{ $counts['completed'] }}</div>
                 </div>
             </div>
         </div>
@@ -61,30 +62,42 @@
             Filter Records
         </div>
         <div class="card-body">
-            <div class="row g-3 align-items-end">
+            <form method="GET" action="{{ route('transfers.index') }}" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label for="filterDate" class="form-label">Filter by Transfer Date</label>
-                    <input type="date" id="filterDate" class="form-control">
+                    <input
+                        type="date"
+                        id="filterDate"
+                        name="transfer_date"
+                        class="form-control"
+                        value="{{ $filters['transfer_date'] }}"
+                    >
                 </div>
                 <div class="col-md-3">
                     <label for="filterStatus" class="form-label">Filter by Status</label>
-                    <select id="filterStatus" class="form-select">
+                    <select id="filterStatus" name="status" class="form-select">
                         <option value="">All Statuses</option>
                         @foreach ($statuses as $status)
-                            <option value="{{ $status }}">{{ $status }}</option>
+                            <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ $status }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-md-4">
                     <label for="filterSearch" class="form-label">Search Product or Location</label>
-                    <input type="text" id="filterSearch" class="form-control" placeholder="Type product or branch name...">
+                    <input
+                        type="text"
+                        id="filterSearch"
+                        name="search"
+                        class="form-control"
+                        value="{{ $filters['search'] }}"
+                        placeholder="Type product or branch name..."
+                    >
                 </div>
-                <div class="col-md-2 d-grid">
-                    <button type="button" id="resetFiltersBtn" class="btn btn-outline-secondary">
-                        Clear Filters
-                    </button>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill">Filter</button>
+                    <a href="{{ route('transfers.index') }}" class="btn btn-outline-secondary">Clear</a>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 
@@ -92,7 +105,13 @@
     <div class="card">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <span class="fw-semibold">Transfer List</span>
-            <span id="recordsCountLabel" class="text-muted small">Loading...</span>
+            <span class="text-muted small">
+                @if ($transfers->total() > 0)
+                    Showing {{ $transfers->firstItem() }} to {{ $transfers->lastItem() }} of {{ $transfers->total() }} record(s)
+                @else
+                    Showing 0 records
+                @endif
+            </span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -106,19 +125,56 @@
                             <th style="width: 100px;">Quantity</th>
                             <th style="width: 130px;">Transfer Date</th>
                             <th style="width: 120px;">Status</th>
-                            <th style="width: 190px;" class="text-center">Actions</th>
+                            <th style="width: 200px;" class="text-center">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="transfersTableBody">
-                        <tr>
-                            <td colspan="8" class="text-center text-muted py-4">
-                                Loading transfer records...
-                            </td>
-                        </tr>
+                    <tbody>
+                        @forelse ($transfers as $transfer)
+                            <tr>
+                                <td>#{{ $transfer->id }}</td>
+                                <td class="fw-semibold">{{ $transfer->product }}</td>
+                                <td>{{ $transfer->source_location }}</td>
+                                <td>{{ $transfer->destination_location }}</td>
+                                <td>{{ $transfer->quantity }}</td>
+                                <td>{{ $transfer->transfer_date->format('M d, Y') }}</td>
+                                <td>
+                                    <span class="badge {{ $transfer->statusBadgeClass() }}">{{ $transfer->status }}</span>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <a href="{{ route('transfers.show', $transfer) }}" class="btn btn-sm btn-outline-primary me-1">View</a>
+                                    <a href="{{ route('transfers.edit', $transfer) }}" class="btn btn-sm btn-outline-warning me-1">Edit</a>
+                                    <form
+                                        method="POST"
+                                        action="{{ route('transfers.destroy', $transfer) }}"
+                                        class="d-inline delete-transfer-form"
+                                        data-record-label="#{{ $transfer->id }} ({{ $transfer->product }})"
+                                    >
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    @if ($hasActiveFilter)
+                                        No stock transfer records match your selected filters.
+                                    @else
+                                        No stock transfer records found in the database. Click "+ Add New Transfer" to create one.
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
+        @if ($transfers->hasPages())
+            <div class="card-footer bg-white d-flex justify-content-end">
+                {{ $transfers->links() }}
+            </div>
+        @endif
     </div>
 </div>
 @endsection

@@ -35,7 +35,20 @@
 
     <main class="main-content py-4">
         <div class="container">
-            <div id="flashAlertContainer"></div>
+            @if (session('success'))
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ session('success') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    {{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
+
             @yield('content')
         </div>
     </main>
@@ -43,7 +56,7 @@
     <footer class="footer-bar py-3 mt-auto">
         <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
             <span>Stock Transfer Management System</span>
-            <span>Data stored locally in browser LocalStorage (No Database)</span>
+            <span>Laravel Blade &amp; Database Records</span>
         </div>
     </footer>
 
@@ -66,14 +79,6 @@
         </div>
     </div>
 
-    <script>
-        window.STOCK_TRANSFER_CONFIG = {
-            indexUrl: @json(route('transfers.index')),
-            createUrl: @json(route('transfers.create')),
-            showUrlTemplate: @json(url('/transfers/__ID__')),
-            editUrlTemplate: @json(url('/transfers/__ID__/edit'))
-        };
-    </script>
     <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('js/transfers.js') }}"></script>
 </body>
